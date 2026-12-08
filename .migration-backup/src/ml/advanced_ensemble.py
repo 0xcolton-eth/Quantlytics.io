@@ -510,6 +510,8 @@ class AdvancedEnsemble:
             'feature_names': self.feature_names
         }
 
+        if '..' in path:
+            raise ValueError('Invalid file path')
         with open(path, 'wb') as f:
             pickle.dump(model_data, f)
 
@@ -520,6 +522,8 @@ class AdvancedEnsemble:
         """Load ensemble model from disk."""
         import pickle
 
+        if '..' in path:
+            raise ValueError('Invalid file path')
         with open(path, 'rb') as f:
             model_data = pickle.load(f)
 
