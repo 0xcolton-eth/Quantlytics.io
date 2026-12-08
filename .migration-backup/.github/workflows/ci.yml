@@ -162,7 +162,7 @@ jobs:
         pytest tests/integration/ -v --cov=src --cov-report=xml -m "not slow" || true
 
     - name: Upload coverage
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
       if: always()
       with:
         files: ./coverage.xml
