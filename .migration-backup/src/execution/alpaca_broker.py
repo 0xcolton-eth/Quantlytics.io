@@ -5,6 +5,7 @@ This module provides integration with Alpaca's trading API for both
 paper trading and live trading.
 """
 import os
+import re
 from datetime import datetime
 from enum import Enum
 from typing import Dict, List, Optional
@@ -25,6 +26,15 @@ from ..utils.api_keys import APIKeys
 from ..utils.logger import setup_logger
 
 logger = setup_logger(__name__)
+
+
+def _is_safe_path_segment(value) -> bool:
+    """Return True if value is safe to embed as a single URL path segment."""
+    return (
+        isinstance(value, str)
+        and re.fullmatch(r"[A-Za-z0-9._-]+", value) is not None
+        and value not in (".", "..")
+    )
 
 
 class AlpacaBroker(BrokerInterface):
@@ -173,6 +183,9 @@ class AlpacaBroker(BrokerInterface):
     def get_position(self, symbol: str) -> Optional[Position]:
         """Get position for a specific symbol."""
         try:
+            if not _is_safe_path_segment(symbol):
+                logger.error("Invalid symbol")
+                return None
             response = requests.get(
                 f"{self.base_url}/v2/positions/{symbol}", headers=self.session.headers
             )
@@ -275,6 +288,9 @@ class AlpacaBroker(BrokerInterface):
     def modify_order(self, order_id: str, new_params: Dict) -> bool:
         """Modify an open order."""
         try:
+            if not _is_safe_path_segment(order_id):
+                logger.error("Invalid order id")
+                return False
             response = requests.patch(
                 f"{self.base_url}/v2/orders/{order_id}",
                 json=new_params,
@@ -292,6 +308,9 @@ class AlpacaBroker(BrokerInterface):
     def get_order(self, order_id: str) -> Optional[Order]:
         """Get order details."""
         try:
+            if not _is_safe_path_segment(order_id):
+                logger.error("Invalid order id")
+                return None
             response = requests.get(
                 f"{self.base_url}/v2/orders/{order_id}", headers=self.session.headers
             )
@@ -326,6 +345,9 @@ class AlpacaBroker(BrokerInterface):
     def get_current_price(self, symbol: str) -> Optional[float]:
         """Get current market price for a symbol."""
         try:
+            if not _is_safe_path_segment(symbol):
+                logger.error("Invalid symbol")
+                return None
             response = requests.get(
                 f"{self.data_url}/v2/stocks/{symbol}/quotes/latest",
                 headers={
