@@ -36,8 +36,12 @@ class SettingsManager:
 
     def _init_encryption(self):
         """Initialize encryption key."""
+        base_real = os.path.realpath(self.config_dir)
+        key_file_real = os.path.realpath(self.key_file)
+        if os.path.commonpath([base_real, key_file_real]) != base_real:
+            raise Exception('Invalid file path')
         if self.key_file.exists():
-            with open(self.key_file, 'rb') as f:
+            with open(key_file_real, 'rb') as f:
                 self.cipher_key = f.read()
         else:
             # Generate new key from machine-specific salt
@@ -51,11 +55,11 @@ class SettingsManager:
             key = base64.urlsafe_b64encode(kdf.derive(b"trading-ai-secret"))
             self.cipher_key = key
 
-            with open(self.key_file, 'wb') as f:
+            with open(key_file_real, 'wb') as f:
                 f.write(self.cipher_key)
 
             # Secure the key file
-            os.chmod(self.key_file, 0o600)
+            os.chmod(key_file_real, 0o600)
 
         self.cipher = Fernet(self.cipher_key)
 
@@ -146,7 +150,11 @@ class SettingsManager:
             return {}
 
         try:
-            with open(self.encrypted_file, 'rb') as f:
+            base_real = os.path.realpath(self.config_dir)
+            encrypted_file_real = os.path.realpath(self.encrypted_file)
+            if os.path.commonpath([base_real, encrypted_file_real]) != base_real:
+                raise Exception('Invalid file path')
+            with open(encrypted_file_real, 'rb') as f:
                 encrypted_data = f.read()
 
             decrypted_data = self.cipher.decrypt(encrypted_data)
@@ -161,11 +169,15 @@ class SettingsManager:
             json_data = json.dumps(credentials).encode()
             encrypted_data = self.cipher.encrypt(json_data)
 
-            with open(self.encrypted_file, 'wb') as f:
+            base_real = os.path.realpath(self.config_dir)
+            encrypted_file_real = os.path.realpath(self.encrypted_file)
+            if os.path.commonpath([base_real, encrypted_file_real]) != base_real:
+                raise Exception('Invalid file path')
+            with open(encrypted_file_real, 'wb') as f:
                 f.write(encrypted_data)
 
             # Secure the file
-            os.chmod(self.encrypted_file, 0o600)
+            os.chmod(encrypted_file_real, 0o600)
 
         except Exception as e:
             logger.error(f"Error saving encrypted credentials: {e}")
@@ -177,8 +189,12 @@ class SettingsManager:
 
         # Read existing .env
         env_content = {}
+        base_real = os.path.realpath(self.config_dir)
+        env_file_real = os.path.realpath(self.env_file)
+        if os.path.commonpath([base_real, env_file_real]) != base_real:
+            raise Exception('Invalid file path')
         if self.env_file.exists():
-            with open(self.env_file, 'r') as f:
+            with open(env_file_real, 'r') as f:
                 for line in f:
                     line = line.strip()
                     if line and not line.startswith('#') and '=' in line:
@@ -189,13 +205,13 @@ class SettingsManager:
         env_content[env_var_name] = key_value
 
         # Write back
-        with open(self.env_file, 'w') as f:
+        with open(env_file_real, 'w') as f:
             f.write("# Trading-AI Environment Configuration\n")
             f.write("# Auto-generated - Do not edit manually\n\n")
             for var, val in sorted(env_content.items()):
                 f.write(f"{var}={val}\n")
 
-        os.chmod(self.env_file, 0o600)
+        os.chmod(env_file_real, 0o600)
 
     def save_setting(self, key: str, value: any) -> bool:
         """Save a general setting."""
@@ -219,7 +235,11 @@ class SettingsManager:
             return {}
 
         try:
-            with open(self.settings_file, 'r') as f:
+            base_real = os.path.realpath(self.config_dir)
+            settings_file_real = os.path.realpath(self.settings_file)
+            if os.path.commonpath([base_real, settings_file_real]) != base_real:
+                raise Exception('Invalid file path')
+            with open(settings_file_real, 'r') as f:
                 return json.load(f)
         except Exception as e:
             logger.error(f"Error loading settings: {e}")
@@ -228,7 +248,11 @@ class SettingsManager:
     def _save_settings(self, settings: Dict):
         """Save settings to JSON."""
         try:
-            with open(self.settings_file, 'w') as f:
+            base_real = os.path.realpath(self.config_dir)
+            settings_file_real = os.path.realpath(self.settings_file)
+            if os.path.commonpath([base_real, settings_file_real]) != base_real:
+                raise Exception('Invalid file path')
+            with open(settings_file_real, 'w') as f:
                 json.dump(settings, f, indent=2)
         except Exception as e:
             logger.error(f"Error saving settings: {e}")
@@ -239,6 +263,8 @@ class SettingsManager:
         try:
             credentials = self._load_encrypted_credentials()
 
+            if '..' in str(target_path):
+                raise Exception('Invalid file path')
             with open(target_path, 'w') as f:
                 f.write("# Trading-AI Environment Configuration\n")
                 f.write(f"# Exported on {os.popen('date').read().strip()}\n\n")

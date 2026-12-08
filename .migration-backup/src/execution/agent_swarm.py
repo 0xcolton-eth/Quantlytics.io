@@ -343,7 +343,13 @@ class AgentSwarm:
         # Load config
         config_path = directory / "swarm_config.json"
         if config_path.exists():
-            with open(config_path) as f:
+            base_dir = Path(directory).resolve()
+            config_path_resolved = config_path.resolve()
+            try:
+                config_path_resolved.relative_to(base_dir)
+            except ValueError:
+                raise Exception("Invalid file path")
+            with open(config_path_resolved) as f:
                 self.config = json.load(f)
         
         # Load agents
@@ -355,7 +361,13 @@ class AgentSwarm:
         # Load performance
         perf_path = directory / "swarm_performance.json"
         if perf_path.exists():
-            with open(perf_path) as f:
+            base_dir = Path(directory).resolve()
+            perf_path_resolved = perf_path.resolve()
+            try:
+                perf_path_resolved.relative_to(base_dir)
+            except ValueError:
+                raise Exception("Invalid file path")
+            with open(perf_path_resolved) as f:
                 self.performance = json.load(f)
         
         logger.info(f"Swarm loaded from {directory}")

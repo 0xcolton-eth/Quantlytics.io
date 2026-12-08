@@ -204,7 +204,11 @@ class SecurityAuditor:
                 continue
 
             try:
-                with open(file_path, 'r', encoding='utf-8') as f:
+                base_real = os.path.realpath(self.project_root)
+                target_real = os.path.realpath(file_path)
+                if os.path.commonpath([base_real, target_real]) != base_real:
+                    raise Exception("Invalid file path")
+                with open(target_real, 'r', encoding='utf-8') as f:
                     content = f.read()
                     lines = content.split('\n')
 

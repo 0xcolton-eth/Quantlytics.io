@@ -186,7 +186,11 @@ def run_backtest(ticker: str) -> bool:
             # Save results
             os.makedirs('./backtests', exist_ok=True)
             results_file = f'./backtests/{ticker}_backtest.json'
-            with open(results_file, 'w') as f:
+            base_real = os.path.realpath('./backtests')
+            target_real = os.path.realpath(results_file)
+            if os.path.commonpath([base_real, target_real]) != base_real:
+                raise Exception('Invalid file path')
+            with open(target_real, 'w') as f:
                 json.dump(results, f, indent=2, default=str)
 
             return True

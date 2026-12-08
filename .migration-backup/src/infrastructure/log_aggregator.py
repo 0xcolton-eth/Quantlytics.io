@@ -146,6 +146,8 @@ class FileBackend(LogBackend):
                     self._rotate()
 
                 # Write entry
+                if '..' in self.filepath:
+                    raise Exception('Invalid file path')
                 with open(self.filepath, 'a', encoding='utf-8') as f:
                     f.write(entry.to_json() + '\n')
 
